@@ -11,8 +11,8 @@ public class TrackMarker {
      */
     public final long timecode;
     /**
-     * The handler for the marker. The handler is guaranteed to be never called more than once, and guaranteed to be
-     * called at least once if the track is started on a player.
+     * The handler for the marker. Its {@link TrackMarkerHandler#handle} method is guaranteed to be never called more
+     * than once, and guaranteed to be called at least once if the track is started on a player.
      */
     public final TrackMarkerHandler handler;
 

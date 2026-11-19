@@ -99,7 +99,8 @@ public class TrackMarkerTracker {
     }
 
     /**
-     * Check a timecode which was reached by seeking, trigger BYPASSED if necessary.
+     * Check a timecode which was reached by seeking, trigger BYPASSED if necessary. Markers which are still set
+     * afterwards and have a {@link SeekAwareTrackMarkerHandler} are told about the seek.
      *
      * @param timecode Timecode which was reached by seeking.
      */
@@ -107,6 +108,13 @@ public class TrackMarkerTracker {
         for (TrackMarker marker : markerList) {
             if (marker != null && timecode >= marker.timecode) {
                 trigger(marker, BYPASSED);
+            }
+        }
+
+        for (TrackMarker marker : markerList) {
+            // a handler called before may have removed this marker
+            if (marker.handler instanceof SeekAwareTrackMarkerHandler && markerList.contains(marker)) {
+                ((SeekAwareTrackMarkerHandler) marker.handler).handleSeek(timecode);
             }
         }
     }

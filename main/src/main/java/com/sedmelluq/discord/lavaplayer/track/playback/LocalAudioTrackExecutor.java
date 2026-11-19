@@ -404,8 +404,15 @@ public class LocalAudioTrackExecutor implements AudioTrackExecutor {
             frameBuffer.clear();
         }
 
-        queuedSeek.set(-1);
+        // Frames from before the seek can still be provided until the first new one arrives, so the position is moved
+        // here instead of waiting for that frame.
+        lastFrameTimecode.set(seekPosition);
+
+        // While the seek is still queued, getPosition() returns the new position as well, so markers that handlers add
+        // during the check are compared against it.
         markerTracker.checkSeekTimecode(seekPosition);
+        // a handler may have queued another seek
+        queuedSeek.compareAndSet(seekPosition, -1);
     }
 
     @Override
@@ -446,11 +453,11 @@ public class LocalAudioTrackExecutor implements AudioTrackExecutor {
 
     private void processProvidedFrame(AudioFrame frame) {
         if (frame != null && !frame.isTerminator()) {
+            // frames from before a seek don't move the position or trigger markers
             if (!isPerformingSeek()) {
                 markerTracker.checkPlaybackTimecode(frame.getTimecode());
+                lastFrameTimecode.set(frame.getTimecode());
             }
-
-            lastFrameTimecode.set(frame.getTimecode());
         }
     }
 
