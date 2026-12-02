@@ -38,7 +38,22 @@ public class OggPageScanner {
      * @return If the data contains the header of the last page in the OGG stream, then stream size information,
      * otherwise <code>null</code>.
      */
+    public OggStreamSizeInfo scanForSizeInfo(long firstPageOffset, int sampleRate) {
+        return scanForSizeInfo(firstPageOffset, sampleRate, null);
+    }
+
+    /**
+     * @param firstPageOffset Absolute position of the first page in the stream.
+     * @param sampleRate      Sample rate of the track in the stream.
+     * @param targetSerial    Serial of the logical stream to look at, pages of other streams are ignored.
+     * @return If the data contains the header of the last page of that stream, then stream size information,
+     * otherwise <code>null</code>.
+     */
     public OggStreamSizeInfo scanForSizeInfo(long firstPageOffset, int sampleRate, int targetSerial) {
+        return scanForSizeInfo(firstPageOffset, sampleRate, (Integer) targetSerial);
+    }
+
+    private OggStreamSizeInfo scanForSizeInfo(long firstPageOffset, int sampleRate, Integer targetSerial) {
         ByteBuffer buffer = ByteBuffer.wrap(data, 0, dataLength);
         int head = buffer.getInt(0);
 
@@ -48,7 +63,7 @@ public class OggPageScanner {
 
                 if (attemptReadHeader(buffer)) {
                     do {
-                        if (streamSerial == targetSerial && (flags & OggPageHeader.FLAG_LAST_PAGE) != 0) {
+                        if (isTargetStream(targetSerial) && (flags & OggPageHeader.FLAG_LAST_PAGE) != 0) {
                             return new OggStreamSizeInfo((byteStreamPosition - firstPageOffset) + pageSize,
                                 Long.reverseBytes(reversedPosition), firstPageOffset, byteStreamPosition, sampleRate);
                         }
@@ -69,7 +84,26 @@ public class OggPageScanner {
      * @param sampleRate Sample rate of the track in the stream.
      * @return A list of OggSeekPoint objects representing the seek points in the stream.
      */
+    public List<OggSeekPoint> createSeekTable(int sampleRate) {
+        return createSeekTable(sampleRate, null);
+    }
+
+    /**
+     * Creates a seek table for one logical stream of the OGG stream.
+     *
+     * @param sampleRate   Sample rate of the track in the stream.
+     * @param targetSerial Serial of the logical stream, pages of other streams are ignored.
+     * @return A list of OggSeekPoint objects representing the seek points in the stream.
+     */
     public List<OggSeekPoint> createSeekTable(int sampleRate, int targetSerial) {
+        return createSeekTable(sampleRate, (Integer) targetSerial);
+    }
+
+    private boolean isTargetStream(Integer targetSerial) {
+        return targetSerial == null || streamSerial == targetSerial;
+    }
+
+    private List<OggSeekPoint> createSeekTable(int sampleRate, Integer targetSerial) {
         List<OggSeekPoint> seekPoints = new ArrayList<>();
 
         ByteBuffer buffer = ByteBuffer.wrap(data, 0, dataLength);
@@ -79,7 +113,7 @@ public class OggPageScanner {
             if (head == OGG_PAGE_HEADER_INT) {
                 buffer.position(i);
 
-                if (attemptReadHeader(buffer) && streamSerial == targetSerial) {
+                if (attemptReadHeader(buffer) && isTargetStream(targetSerial)) {
                     long position = byteStreamPosition;
                     long granulePosition = Long.reverseBytes(reversedPosition);
                     long timecode = granulePosition / (sampleRate / 1000);
