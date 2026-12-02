@@ -49,7 +49,6 @@ public class OggTrackLoader {
         for (int skippedStreams = 0; ; skippedStreams++) {
             DirectBufferStreamBroker broker = new DirectBufferStreamBroker(1024);
 
-            // A first packet longer than any known codec's cannot be one we decode.
             if (broker.consumeNext(stream, maximumLength, maximumLength)) {
                 int headerIdentifier = broker.getBuffer().getInt();
 

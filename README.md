@@ -2,8 +2,9 @@
 
 SonaPlayer is a fork of [Lavalink's Lavaplayer](https://github.com/lavalink-devs/lavaplayer), maintained by SonaraHQ
 for [SonaLink](https://github.com/SonaraHQ/SonaLink). It takes fixes that are still waiting upstream, so we don't have to
-wait for a lavaplayer release to ship them. The packages and the API are the same as Lavaplayer's, so it works as a
-drop-in replacement and plugins built against `dev.arbjerg:lavaplayer` keep working.
+wait for a lavaplayer release to ship them. The packages and the API are the same as Lavaplayer's, so plugins built
+against `dev.arbjerg:lavaplayer` keep working. It is published under its own Maven coordinates though, so a project
+that pulls in Lavaplayer has to swap it out (see below).
 
 ### Changes from Lavaplayer 2.2.7
 
