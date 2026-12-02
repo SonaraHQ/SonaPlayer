@@ -18,6 +18,8 @@ public class OggTrackLoader {
         new OggVorbisCodecHandler()
     };
 
+    private static final int MAXIMUM_SKIPPED_STREAMS = 8;
+
     private static final int MAXIMUM_FIRST_PACKET_LENGTH = Stream.of(TRACK_PROVIDERS)
         .mapToInt(OggCodecHandler::getMaximumFirstPacketLength).max().getAsInt();
 
@@ -42,18 +44,31 @@ public class OggTrackLoader {
             return null;
         }
 
-        DirectBufferStreamBroker broker = new DirectBufferStreamBroker(1024);
         int maximumLength = MAXIMUM_FIRST_PACKET_LENGTH + 1;
 
-        if (!broker.consumeNext(stream, maximumLength, maximumLength)) {
-            throw new IOException("First packet is too large for any known OGG codec.");
-        }
+        for (int skippedStreams = 0; ; skippedStreams++) {
+            DirectBufferStreamBroker broker = new DirectBufferStreamBroker(1024);
 
-        int headerIdentifier = broker.getBuffer().getInt();
+            // A first packet longer than any known codec's cannot be one we decode.
+            if (broker.consumeNext(stream, maximumLength, maximumLength)) {
+                int headerIdentifier = broker.getBuffer().getInt();
 
-        for (OggCodecHandler trackProvider : TRACK_PROVIDERS) {
-            if (trackProvider.isMatchingIdentifier(headerIdentifier)) {
-                return new CodecDetection(trackProvider, broker);
+                for (OggCodecHandler trackProvider : TRACK_PROVIDERS) {
+                    if (trackProvider.isMatchingIdentifier(headerIdentifier)) {
+                        return new CodecDetection(trackProvider, broker);
+                    }
+                }
+            }
+
+            // Files with cover art often put a video stream before the audio, so look at the next stream.
+            if (skippedStreams >= MAXIMUM_SKIPPED_STREAMS) {
+                break;
+            }
+
+            stream.skipCurrentStream();
+
+            if (!stream.startNewPacket()) {
+                break;
             }
         }
 

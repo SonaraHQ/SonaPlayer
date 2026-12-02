@@ -4,7 +4,9 @@ import com.sedmelluq.discord.lavaplayer.tools.io.SeekableInputStream;
 import com.sedmelluq.discord.lavaplayer.tools.io.StreamTools;
 
 import java.io.*;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static com.sedmelluq.discord.lavaplayer.container.MediaContainerDetection.checkNextBytes;
 
@@ -27,6 +29,7 @@ public class OggPacketInputStream extends InputStream {
     private List<OggSeekPoint> seekPoints;
     private OggPageHeader pageHeader;
     private Integer trackSerial;
+    private final Set<Integer> skippedSerials = new HashSet<>();
     private int bytesLeftInPacket;
     private boolean packetContinues;
     private int nextPacketSegmentIndex;
@@ -95,6 +98,34 @@ public class OggPacketInputStream extends InputStream {
 
     public boolean isPacketComplete() {
         return state == State.PACKET_READ;
+    }
+
+    /**
+     * Stops reading the logical stream that the current packet belongs to, for example a video stream with cover art
+     * that comes before the audio. The pages of that stream are ignored from now on, and the next call to
+     * startNewPacket() starts at the first packet of the next logical stream.
+     *
+     * @throws IOException On read error.
+     */
+    public void skipCurrentStream() throws IOException {
+        if (pageHeader == null || trackSerial == null) {
+            throw new IllegalStateException("No stream is being read.");
+        }
+
+        long bytesLeftInPage = bytesLeftInPacket;
+
+        for (int i = nextPacketSegmentIndex; i < pageHeader.segmentCount; i++) {
+            bytesLeftInPage += segmentSizes[i];
+        }
+
+        inputStream.skipFully(bytesLeftInPage);
+
+        skippedSerials.add(trackSerial);
+        trackSerial = null;
+        pageHeader = null;
+        bytesLeftInPacket = 0;
+        packetContinues = false;
+        state = State.PACKET_BOUNDARY;
     }
 
     private boolean readPageHeader() throws IOException {
@@ -172,9 +203,12 @@ public class OggPacketInputStream extends InputStream {
                 return false;
             }
 
-            if (trackSerial == null) {
+            if (skippedSerials.contains(pageHeader.streamIdentifier)) {
+                inputStream.skipFully(getTotalPageSegmentLength());
+                continue;
+            } else if (trackSerial == null) {
                 // track the first stream we detect. Ideally, this is an audio stream.
-                // If an Ogg file starts with, i.e. a Theora video stream, it won't be detected anyway
+                // If an Ogg file starts with, i.e. a Theora video stream, OggTrackLoader skips it with skipCurrentStream().
                 // This ensures that we're only tracking pages that belong to the initially detected audio stream
                 // so we aren't mixing in packets from other streams.
                 trackSerial = pageHeader.streamIdentifier;
