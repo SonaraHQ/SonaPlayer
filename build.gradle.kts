@@ -14,8 +14,10 @@ val (gitVersion, release) = versionFromGit()
 logger.lifecycle("Version: $gitVersion (release: $release)")
 
 allprojects {
-    group = "dev.arbjerg"
-    version = gitVersion
+    // JitPack serves the artifacts under this group and its own version, and the POMs have to point at the same
+    // coordinates for lavaplayer's dependencies on lava-common and the natives to resolve.
+    group = "com.github.SonaraHQ.SonaPlayer"
+    version = System.getenv("VERSION").takeIf { System.getenv("JITPACK") == "true" } ?: gitVersion
 
     repositories {
         mavenLocal()
@@ -73,14 +75,14 @@ subprojects {
                 }
 
                 pom {
-                    name = "lavaplayer"
-                    description = "A Lavaplayer fork maintained by Lavalink"
-                    url = "https://github.com/lavalink-devs/lavaplayer"
+                    name = "SonaPlayer"
+                    description = "A Lavaplayer fork maintained by SonaraHQ, based on the Lavalink fork"
+                    url = "https://github.com/SonaraHQ/SonaPlayer"
 
                     licenses {
                         license {
                             name = "The Apache License, Version 2.0"
-                            url = "https://github.com/lavalink-devs/lavaplayer/blob/main/LICENSE"
+                            url = "https://github.com/SonaraHQ/SonaPlayer/blob/main/LICENSE"
                         }
                     }
 
@@ -93,9 +95,9 @@ subprojects {
                     }
 
                     scm {
-                        url = "https://github.com/lavalink-devs/lavaplayer/"
-                        connection = "scm:git:git://github.com/lavalink-devs/lavaplayer.git"
-                        developerConnection = "scm:git:ssh://git@github.com/lavalink-devs/lavaplayer.git"
+                        url = "https://github.com/SonaraHQ/SonaPlayer/"
+                        connection = "scm:git:git://github.com/SonaraHQ/SonaPlayer.git"
+                        developerConnection = "scm:git:ssh://git@github.com/SonaraHQ/SonaPlayer.git"
                     }
                 }
             }

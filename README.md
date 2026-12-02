@@ -1,3 +1,60 @@
+# SonaPlayer
+
+SonaPlayer is a fork of [Lavalink's Lavaplayer](https://github.com/lavalink-devs/lavaplayer), maintained by SonaraHQ
+for [SonaLink](https://github.com/SonaraHQ/SonaLink). It takes fixes that are still waiting upstream, so we don't have to
+wait for a lavaplayer release to ship them. The packages and the API are the same as Lavaplayer's, so it works as a
+drop-in replacement and plugins built against `dev.arbjerg:lavaplayer` keep working.
+
+### Changes from Lavaplayer 2.2.7
+
+- Marker handlers can learn about every seek with `SeekAwareTrackMarkerHandler`, and the position moves to the seek
+  target right away, so live lyrics keep working after seeking backwards
+  ([lavaplayer#206](https://github.com/lavalink-devs/lavaplayer/issues/206)).
+- HTTP 308 is followed as a redirect ([lavaplayer#199](https://github.com/lavalink-devs/lavaplayer/issues/199), from
+  [lavaplayer#201](https://github.com/lavalink-devs/lavaplayer/pull/201)).
+- A partial response's `Content-Length` is no longer taken as the length of the whole file, which cut tracks short
+  ([lavaplayer#197](https://github.com/lavalink-devs/lavaplayer/issues/197), from
+  [lavaplayer#198](https://github.com/lavalink-devs/lavaplayer/pull/198)).
+- The socket timeout also applies while connecting through a proxy
+  (from [lavaplayer#200](https://github.com/lavalink-devs/lavaplayer/pull/200)).
+- Ogg files with more than one stream are read correctly, also when a video stream (cover art) comes before the audio
+  ([lavaplayer#111](https://github.com/lavalink-devs/lavaplayer/issues/111), partly from
+  [lavaplayer#193](https://github.com/lavalink-devs/lavaplayer/pull/193)).
+- Local files without a title tag get their file name as the title
+  ([lavaplayer#194](https://github.com/lavalink-devs/lavaplayer/issues/194)).
+
+### Using SonaPlayer
+
+SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). Replace `x.y.z` with a release tag or a
+commit hash.
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven("https://jitpack.io")
+}
+
+dependencies {
+    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:x.y.z")
+}
+```
+
+When other libraries pull in `dev.arbjerg:lavaplayer` as well, swap it out so only SonaPlayer ends up on the classpath:
+
+```kotlin
+configurations.all {
+    resolutionStrategy.dependencySubstitution {
+        val version = "x.y.z"
+        substitute(module("dev.arbjerg:lavaplayer")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer:$version"))
+        substitute(module("dev.arbjerg:lava-common")).using(module("com.github.SonaraHQ.SonaPlayer:lava-common:$version"))
+        substitute(module("dev.arbjerg:lavaplayer-natives")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer-natives:$version"))
+        substitute(module("dev.arbjerg:lavaplayer-ext-youtube-rotator")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer-ext-youtube-rotator:$version"))
+    }
+}
+```
+
+Everything below is Lavaplayer's own README.
+
 # LavaPlayer - Audio player library for Discord
 
 LavaPlayer is an audio player library written in Java which can load audio tracks from various sources and convert them
