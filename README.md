@@ -8,12 +8,15 @@ wait for a lavaplayer release to ship them. The packages and the API are the sam
 against `dev.arbjerg:lavaplayer` keep working. It is published under its own Maven coordinates though, so a project
 that pulls in Lavaplayer has to swap it out (see below).
 
-SonaLink ships SonaPlayer, starting with the release after v1.0.0. Lavalink plugins (such as
+SonaLink ships SonaPlayer from its next release on (SonaLink 1.0.0 still has Lavaplayer). Lavalink plugins (such as
 [SonaraSrc](https://github.com/SonaraHQ/SonaraSrc)) don't need any change: they keep compiling against `dev.arbjerg:lavaplayer`
 and use SonaPlayer when they run on SonaLink. Only a plugin that uses an API added here, like
 `SeekAwareTrackMarkerHandler`, has to compile against SonaPlayer, and it then needs SonaLink to run.
 
-### Changes from Lavaplayer 2.2.7
+### Changes from Lavaplayer
+
+SonaPlayer 1.0.0 is based on Lavaplayer 2.2.7 and adds the following. See the [changelog](CHANGELOG.md) for each
+release.
 
 - Marker handlers can learn about every seek with `SeekAwareTrackMarkerHandler`, and the position moves to the seek
   target right away, so live lyrics keep working after seeking backwards
@@ -33,8 +36,8 @@ and use SonaPlayer when they run on SonaLink. Only a plugin that uses an API add
 
 ### Using SonaPlayer
 
-SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). The examples use `v2.2.7-sona.1`, the
-latest release. A commit hash works as the version too.
+SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). The examples use `1.0.0`, the latest
+release. A commit hash works as the version too.
 
 ```kotlin
 repositories {
@@ -43,7 +46,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:v2.2.7-sona.1")
+    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:1.0.0")
 }
 ```
 
@@ -52,7 +55,7 @@ When other libraries pull in `dev.arbjerg:lavaplayer` as well, swap it out so on
 ```kotlin
 configurations.all {
     resolutionStrategy.dependencySubstitution {
-        val version = "v2.2.7-sona.1"
+        val version = "1.0.0"
         substitute(module("dev.arbjerg:lavaplayer")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer:$version"))
         substitute(module("dev.arbjerg:lava-common")).using(module("com.github.SonaraHQ.SonaPlayer:lava-common:$version"))
         substitute(module("dev.arbjerg:lavaplayer-natives")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer-natives:$version"))

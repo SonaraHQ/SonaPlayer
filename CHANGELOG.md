@@ -1,5 +1,19 @@
 # Change Log
 
+## SonaPlayer 1.0.0 -- 2026-12-03
+First SonaPlayer release, based on Lavaplayer 2.2.7. The packages and the API are unchanged, and it is published on
+JitPack as `com.github.SonaraHQ.SonaPlayer:lavaplayer:1.0.0`.
+
+* Added `SeekAwareTrackMarkerHandler`: marker handlers can learn about every seek, and the position moves to the seek
+  target right away, so live lyrics keep working after seeking backwards (https://github.com/lavalink-devs/lavaplayer/issues/206)
+* Fixed HTTP 308 not being followed as a redirect, from https://github.com/lavalink-devs/lavaplayer/pull/201
+* Fixed a partial response's `Content-Length` being taken as the length of the whole file, which cut tracks short, from
+  https://github.com/lavalink-devs/lavaplayer/pull/198
+* Fixed the socket timeout not applying while connecting through a proxy, from https://github.com/lavalink-devs/lavaplayer/pull/200
+* Fixed Ogg files with more than one stream, from https://github.com/lavalink-devs/lavaplayer/pull/193, and Ogg files with a
+  video stream (cover art) before the audio (https://github.com/lavalink-devs/lavaplayer/issues/111)
+* Local files without a title tag get their file name as the title (https://github.com/lavalink-devs/lavaplayer/issues/194)
+
 ## [2.2.7] -- 2026-07-03
 * Fixed Ogg playback position being set to 0 on seek in https://github.com/lavalink-devs/lavaplayer/commit/94f9d5706414ef50b21e92628f212b6e16260302
 * Fixed AAC per-frame decode errors being treated as fatal in https://github.com/lavalink-devs/lavaplayer/pull/192
