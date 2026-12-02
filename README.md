@@ -9,7 +9,7 @@ against `dev.arbjerg:lavaplayer` keep working. It is published under its own Mav
 that pulls in Lavaplayer has to swap it out (see below).
 
 SonaLink ships SonaPlayer, starting with the release after v1.0.0. Lavalink plugins (such as
-[Sonara](https://github.com/SonaraHQ/Sonara)) don't need any change: they keep compiling against `dev.arbjerg:lavaplayer`
+[SonaraSrc](https://github.com/SonaraHQ/SonaraSrc)) don't need any change: they keep compiling against `dev.arbjerg:lavaplayer`
 and use SonaPlayer when they run on SonaLink. Only a plugin that uses an API added here, like
 `SeekAwareTrackMarkerHandler`, has to compile against SonaPlayer, and it then needs SonaLink to run.
 
