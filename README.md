@@ -1,10 +1,17 @@
 # SonaPlayer
 
+[![JitPack](https://jitpack.io/v/SonaraHQ/SonaPlayer.svg)](https://jitpack.io/#SonaraHQ/SonaPlayer)
+
 SonaPlayer is a fork of [Lavalink's Lavaplayer](https://github.com/lavalink-devs/lavaplayer), maintained by SonaraHQ
 for [SonaLink](https://github.com/SonaraHQ/SonaLink). It takes fixes that are still waiting upstream, so we don't have to
 wait for a lavaplayer release to ship them. The packages and the API are the same as Lavaplayer's, so plugins built
 against `dev.arbjerg:lavaplayer` keep working. It is published under its own Maven coordinates though, so a project
 that pulls in Lavaplayer has to swap it out (see below).
+
+SonaLink ships SonaPlayer, starting with the release after v1.0.0. Lavalink plugins (such as
+[Sonara](https://github.com/SonaraHQ/Sonara)) don't need any change: they keep compiling against `dev.arbjerg:lavaplayer`
+and use SonaPlayer when they run on SonaLink. Only a plugin that uses an API added here, like
+`SeekAwareTrackMarkerHandler`, has to compile against SonaPlayer, and it then needs SonaLink to run.
 
 ### Changes from Lavaplayer 2.2.7
 
@@ -26,8 +33,8 @@ that pulls in Lavaplayer has to swap it out (see below).
 
 ### Using SonaPlayer
 
-SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). Replace `x.y.z` with a release tag or a
-commit hash.
+SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). The examples use `v2.2.7-sona.1`, the
+latest release. A commit hash works as the version too.
 
 ```kotlin
 repositories {
@@ -36,7 +43,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:x.y.z")
+    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:v2.2.7-sona.1")
 }
 ```
 
@@ -45,7 +52,7 @@ When other libraries pull in `dev.arbjerg:lavaplayer` as well, swap it out so on
 ```kotlin
 configurations.all {
     resolutionStrategy.dependencySubstitution {
-        val version = "x.y.z"
+        val version = "v2.2.7-sona.1"
         substitute(module("dev.arbjerg:lavaplayer")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer:$version"))
         substitute(module("dev.arbjerg:lava-common")).using(module("com.github.SonaraHQ.SonaPlayer:lava-common:$version"))
         substitute(module("dev.arbjerg:lavaplayer-natives")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer-natives:$version"))
