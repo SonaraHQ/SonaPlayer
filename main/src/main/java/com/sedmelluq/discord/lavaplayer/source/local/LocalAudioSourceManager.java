@@ -54,6 +54,12 @@ public class LocalAudioSourceManager extends ProbingAudioSourceManager {
             int lastDotIndex = file.getName().lastIndexOf('.');
             String fileExtension = lastDotIndex >= 0 ? file.getName().substring(lastDotIndex + 1) : null;
 
+            if (reference.title == null) {
+                // Probes use the reference title when the file has no title tag, so the file name beats "Unknown title".
+                String baseName = lastDotIndex > 0 ? file.getName().substring(0, lastDotIndex) : file.getName();
+                reference = new AudioReference(reference.identifier, baseName, reference.containerDescriptor);
+            }
+
             return new MediaContainerDetection(containerRegistry, reference, inputStream,
                 MediaContainerHints.from(null, fileExtension)).detectContainer();
         } catch (IOException e) {
