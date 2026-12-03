@@ -8,7 +8,7 @@ wait for a lavaplayer release to ship them. The packages and the API are the sam
 against `dev.arbjerg:lavaplayer` keep working. It is published under its own Maven coordinates though, so a project
 that pulls in Lavaplayer has to swap it out (see below).
 
-SonaLink ships SonaPlayer from its next release on (SonaLink 1.0.0 still has Lavaplayer). Lavalink plugins (such as
+SonaLink ships SonaPlayer since its 1.1.0 release. Lavalink plugins (such as
 [SonaraSrc](https://github.com/SonaraHQ/SonaraSrc)) don't need any change: they keep compiling against `dev.arbjerg:lavaplayer`
 and use SonaPlayer when they run on SonaLink. Only a plugin that uses an API added here, like
 `SeekAwareTrackMarkerHandler`, has to compile against SonaPlayer, and it then needs SonaLink to run.
