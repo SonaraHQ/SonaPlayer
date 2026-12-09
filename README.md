@@ -15,7 +15,7 @@ and use SonaPlayer when they run on SonaLink. Only a plugin that uses an API add
 
 ### Changes from Lavaplayer
 
-SonaPlayer 1.0.0 is based on Lavaplayer 2.2.7 and adds the following. See the [changelog](CHANGELOG.md) for each
+SonaPlayer 1.0.1 is based on Lavaplayer 2.2.7 and adds the following. See the [changelog](CHANGELOG.md) for each
 release.
 
 - Marker handlers can learn about every seek with `SeekAwareTrackMarkerHandler`, and the position moves to the seek
@@ -33,10 +33,12 @@ release.
   [lavaplayer#193](https://github.com/lavalink-devs/lavaplayer/pull/193)).
 - Local files without a title tag get their file name as the title
   ([lavaplayer#194](https://github.com/lavalink-devs/lavaplayer/issues/194)).
+- SoundCloud tracks play again: SoundCloud now serves them only as AAC over HLS (based on
+  [lavaplayer#202](https://github.com/lavalink-devs/lavaplayer/pull/202)).
 
 ### Using SonaPlayer
 
-SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). The examples use `1.0.0`, the latest
+SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). The examples use `1.0.1`, the latest
 release. A commit hash works as the version too.
 
 ```kotlin
@@ -46,7 +48,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:1.0.0")
+    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:1.0.1")
 }
 ```
 
@@ -55,7 +57,7 @@ When other libraries pull in `dev.arbjerg:lavaplayer` as well, swap it out so on
 ```kotlin
 configurations.all {
     resolutionStrategy.dependencySubstitution {
-        val version = "1.0.0"
+        val version = "1.0.1"
         substitute(module("dev.arbjerg:lavaplayer")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer:$version"))
         substitute(module("dev.arbjerg:lava-common")).using(module("com.github.SonaraHQ.SonaPlayer:lava-common:$version"))
         substitute(module("dev.arbjerg:lavaplayer-natives")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer-natives:$version"))

@@ -1,5 +1,16 @@
 # Change Log
 
+## SonaPlayer 1.0.1 -- 2026-12-09
+* Fixed SoundCloud tracks failing with `Did not detect any supported formats`: SoundCloud now serves them only as AAC
+  over HLS, from signed URLs that a `client_id` breaks. Based on https://github.com/lavalink-devs/lavaplayer/pull/202
+* SoundCloud search results and liked lists skip DRM-protected tracks instead of failing, and loading such a track
+  fails with a clear message
+* Native decoders and encoders are freed with `Cleaner` instead of `finalize()`. `close()` and `freeResources()` are
+  unchanged
+* Replaced `SecurityManager`, `BigDecimal.ROUND_HALF_UP` and the commons-io streams deprecated in 2.22
+* Updated Gradle to 9.9.3 and the libraries to their latest stable versions. The published code still targets Java 11,
+  and building it needs Java 17
+
 ## SonaPlayer 1.0.0 -- 2026-12-03
 First SonaPlayer release, based on Lavaplayer 2.2.7. The packages and the API are unchanged, and it is published on
 JitPack as `com.github.SonaraHQ.SonaPlayer:lavaplayer:1.0.0`.
