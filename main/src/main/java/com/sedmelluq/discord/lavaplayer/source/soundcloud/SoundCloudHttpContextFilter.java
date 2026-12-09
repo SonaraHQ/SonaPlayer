@@ -41,7 +41,8 @@ public class SoundCloudHttpContextFilter implements HttpContextFilter {
         if (clientIdTracker.isIdFetchContext(context)) {
             // Used for fetching client ID, let's not recurse.
             return;
-        } else if (request.getURI().getHost().contains("sndcdn.com")) {
+        } else if (request.getURI().getHost().contains("sndcdn.com")
+            || request.getURI().getHost().endsWith("media-streaming.soundcloud.cloud")) {
             // CDN urls do not require client ID (it actually breaks them)
             return;
         }

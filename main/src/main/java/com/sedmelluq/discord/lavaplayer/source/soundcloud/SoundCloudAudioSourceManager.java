@@ -316,7 +316,10 @@ public class SoundCloudAudioSourceManager implements AudioSourceManager, HttpCon
 
             if (!trackItem.isNull() && !dataReader.isTrackBlocked(trackItem)) {
                 if (!filterOutPreviewTracks || !isPreviewTrack(trackItem)) {
-                    tracks.add(loadFromTrackData(trackItem));
+                    try {
+                        tracks.add(loadFromTrackData(trackItem));
+                    } catch (FriendlyException ignored) {
+                    }
                 }
             }
         }
@@ -394,7 +397,10 @@ public class SoundCloudAudioSourceManager implements AudioSourceManager, HttpCon
         for (JsonBrowser item : searchResults.get("collection").values()) {
             if (!item.isNull()) {
                 if (!filterOutPreviewTracks || !isPreviewTrack(item)) {
-                    tracks.add(loadFromTrackData(item));
+                    try {
+                        tracks.add(loadFromTrackData(item));
+                    } catch (FriendlyException ignored) {
+                    }
                 }
             }
         }

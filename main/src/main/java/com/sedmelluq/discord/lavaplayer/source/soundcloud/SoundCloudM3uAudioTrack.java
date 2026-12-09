@@ -1,9 +1,11 @@
 package com.sedmelluq.discord.lavaplayer.source.soundcloud;
 
+import com.sedmelluq.discord.lavaplayer.container.playlists.ExtendedM3uParser;
 import com.sedmelluq.discord.lavaplayer.container.playlists.HlsStreamSegment;
 import com.sedmelluq.discord.lavaplayer.container.playlists.HlsStreamSegmentParser;
 import com.sedmelluq.discord.lavaplayer.tools.http.HttpStreamTools;
 import com.sedmelluq.discord.lavaplayer.tools.io.ChainedInputStream;
+import com.sedmelluq.discord.lavaplayer.tools.io.HttpClientTools;
 import com.sedmelluq.discord.lavaplayer.tools.io.HttpInterface;
 import com.sedmelluq.discord.lavaplayer.tools.io.NonSeekableInputStream;
 import com.sedmelluq.discord.lavaplayer.tools.io.SeekableInputStream;
@@ -27,6 +29,7 @@ public class SoundCloudM3uAudioTrack extends DelegatedAudioTrack {
 
     private final HttpInterface httpInterface;
     private final SoundCloudM3uInfo m3uInfo;
+    private String initSegmentUrl;
 
     public SoundCloudM3uAudioTrack(AudioTrackInfo trackInfo, HttpInterface httpInterface, SoundCloudM3uInfo m3uInfo) {
         super(trackInfo);
@@ -49,7 +52,18 @@ public class SoundCloudM3uAudioTrack extends DelegatedAudioTrack {
 
     private List<HlsStreamSegment> loadSegments() throws IOException {
         String playbackUrl = SoundCloudHelper.loadPlaybackUrl(httpInterface, m3uInfo.lookupUrl);
-        return HlsStreamSegmentParser.parseFromUrl(httpInterface, playbackUrl);
+        String[] lines = HttpClientTools.fetchResponseLines(httpInterface, new HttpGet(playbackUrl), "stream segments list");
+
+        for (String lineText : lines) {
+            ExtendedM3uParser.Line line = ExtendedM3uParser.parseLine(lineText);
+
+            if (line.isDirective() && "EXT-X-MAP".equals(line.directiveName)) {
+                initSegmentUrl = line.directiveArguments.get("URI");
+                break;
+            }
+        }
+
+        return HlsStreamSegmentParser.parseFromLines(lines);
     }
 
     private SegmentTracker createSegmentTracker() throws IOException {
@@ -66,6 +80,7 @@ public class SoundCloudM3uAudioTrack extends DelegatedAudioTrack {
         private long lastUpdate;
         private SoundCloudSegmentDecoder decoder;
         private int segmentIndex = 0;
+        private boolean initSegmentPending;
 
         private SegmentTracker(List<HlsStreamSegment> segments) {
             this.segments = segments;
@@ -77,6 +92,7 @@ public class SoundCloudM3uAudioTrack extends DelegatedAudioTrack {
         }
 
         private SeekableInputStream createChainedStream() {
+            initSegmentPending = initSegmentUrl != null;
             return new NonSeekableInputStream(new ChainedInputStream(this::getNextStream));
         }
 
@@ -120,6 +136,11 @@ public class SoundCloudM3uAudioTrack extends DelegatedAudioTrack {
         }
 
         private InputStream getNextStream() {
+            if (initSegmentPending) {
+                initSegmentPending = false;
+                return HttpStreamTools.streamContent(httpInterface, new HttpGet(initSegmentUrl));
+            }
+
             HlsStreamSegment segment = getNextSegment();
 
             if (segment == null) {
