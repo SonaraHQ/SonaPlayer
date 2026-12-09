@@ -1,12 +1,9 @@
 @file:Suppress("UnstableApiUsage")
 
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
-import com.vanniktech.maven.publish.SonatypeHost
-import org.ajoberstar.grgit.Grgit
 
 plugins {
-    id("org.ajoberstar.grgit") version "5.2.0"
-    id("de.undercouch.download") version "5.4.0"
+    id("de.undercouch.download") version "5.7.0"
     alias(libs.plugins.maven.publish.base) apply false
 }
 
@@ -34,9 +31,8 @@ subprojects {
     apply<JavaPlugin>()
     apply<MavenPublishPlugin>()
 
-    configure<JavaPluginExtension> {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+    tasks.named<JavaCompile>("compileJava") {
+        options.release = 11
     }
 
     afterEvaluate {
@@ -66,7 +62,7 @@ subprojects {
                 val mavenCentralUsername = findProperty("mavenCentralUsername") as String?
                 val mavenCentralPassword = findProperty("mavenCentralPassword") as String?
                 if (!mavenCentralUsername.isNullOrEmpty() && !mavenCentralPassword.isNullOrEmpty()) {
-                    publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL, false)
+                    publishToMavenCentral(false)
                     if (release) {
                         signAllPublications()
                     }
@@ -106,16 +102,15 @@ subprojects {
 }
 
 fun versionFromGit(): Pair<String, Boolean> {
-    Grgit.open(mapOf("currentDir" to project.rootDir)).use { git ->
-        val headTag = git.tag
-            .list()
-            .find { it.commit.id == git.head().id }
+    val head = providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.get().trim()
+    val headTag = providers.exec { commandLine("git", "tag", "--points-at", "HEAD") }.standardOutput.asText.get()
+        .lineSequence()
+        .firstOrNull { it.isNotBlank() }
 
-        val clean = git.status().isClean || System.getenv("CI") != null
-        if (!clean) {
-            logger.lifecycle("Git state is dirty, version is a snapshot.")
-        }
-
-        return if (headTag != null && clean) headTag.name to true else "${git.head().id}-SNAPSHOT" to false
+    val clean = System.getenv("CI") != null || providers.exec { commandLine("git", "status", "--porcelain") }.standardOutput.asText.get().isBlank()
+    if (!clean) {
+        logger.lifecycle("Git state is dirty, version is a snapshot.")
     }
+
+    return if (headTag != null && clean) headTag.trim() to true else "$head-SNAPSHOT" to false
 }

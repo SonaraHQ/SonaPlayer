@@ -1,8 +1,5 @@
 import com.vanniktech.maven.publish.JavaLibrary
 import com.vanniktech.maven.publish.JavadocJar
-import kotlin.io.path.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeText
 
 plugins {
     `java-library`
@@ -35,6 +32,7 @@ dependencies {
     testImplementation(libs.groovy)
     testImplementation(libs.spock.core)
     testImplementation(libs.logback.classic)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks {
@@ -42,16 +40,13 @@ tasks {
         useJUnitPlatform()
     }
 
-    val updateVersion by registering {
-        val output = "$buildDir/resources/main/com/sedmelluq/discord/lavaplayer/tools/version.txt"
+    val updateVersion = register("updateVersion") {
+        val output = layout.buildDirectory.file("resources/main/com/sedmelluq/discord/lavaplayer/tools/version.txt")
         inputs.property("version", version)
         outputs.file(output)
 
         doLast {
-            Path(output).let {
-                it.parent.createDirectories()
-                it.writeText(version.toString())
-            }
+            output.get().asFile.writeText(version.toString())
         }
     }
 
