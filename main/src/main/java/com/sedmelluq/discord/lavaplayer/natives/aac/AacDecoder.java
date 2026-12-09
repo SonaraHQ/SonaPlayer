@@ -47,8 +47,11 @@ public class AacDecoder extends NativeResourceHolder {
      * Create a new decoder.
      */
     public AacDecoder() {
-        library = AacDecoderLibrary.getInstance();
-        instance = library.create(TRANSPORT_NONE);
+        AacDecoderLibrary library = AacDecoderLibrary.getInstance();
+        long instance = library.create(TRANSPORT_NONE);
+        this.library = library;
+        this.instance = instance;
+        registerCleanup(() -> library.destroy(instance));
     }
 
     /**

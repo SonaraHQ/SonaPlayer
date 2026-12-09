@@ -16,8 +16,11 @@ public class VorbisDecoder extends NativeResourceHolder {
      * Create an instance.
      */
     public VorbisDecoder() {
-        library = VorbisDecoderLibrary.getInstance();
-        instance = library.create();
+        VorbisDecoderLibrary library = VorbisDecoderLibrary.getInstance();
+        long instance = library.create();
+        this.library = library;
+        this.instance = instance;
+        registerCleanup(() -> library.destroy(instance));
     }
 
     /**

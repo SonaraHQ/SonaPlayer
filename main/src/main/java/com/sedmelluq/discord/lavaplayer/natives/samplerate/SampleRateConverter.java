@@ -18,12 +18,16 @@ public class SampleRateConverter extends NativeResourceHolder {
      */
     public SampleRateConverter(ResamplingType type, int channels, int sourceRate, int targetRate) {
         ratio = (double) targetRate / (double) sourceRate;
-        library = SampleRateLibrary.getInstance();
-        instance = library.create(type.ordinal(), channels);
+        SampleRateLibrary library = SampleRateLibrary.getInstance();
+        long instance = library.create(type.ordinal(), channels);
+        this.library = library;
+        this.instance = instance;
 
         if (instance == 0) {
             throw new IllegalStateException("Could not create an instance of sample rate converter.");
         }
+
+        registerCleanup(() -> library.destroy(instance));
     }
 
     /**

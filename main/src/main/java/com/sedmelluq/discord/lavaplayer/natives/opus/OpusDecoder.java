@@ -18,14 +18,18 @@ public class OpusDecoder extends NativeResourceHolder {
      * @param channels   Channel count
      */
     public OpusDecoder(int sampleRate, int channels) {
-        library = OpusDecoderLibrary.getInstance();
-        instance = library.create(sampleRate, channels);
+        OpusDecoderLibrary library = OpusDecoderLibrary.getInstance();
+        long instance = library.create(sampleRate, channels);
+        this.library = library;
+        this.instance = instance;
         this.channels = channels;
 
         if (instance == 0) {
             throw new IllegalStateException("Failed to create a decoder instance with sample rate " +
                 sampleRate + " and channel count " + channels);
         }
+
+        registerCleanup(() -> library.destroy(instance));
     }
 
     /**

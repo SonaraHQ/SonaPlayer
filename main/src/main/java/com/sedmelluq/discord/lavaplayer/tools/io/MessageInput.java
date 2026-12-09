@@ -2,7 +2,6 @@ package com.sedmelluq.discord.lavaplayer.tools.io;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.input.BoundedInputStream;
-import org.apache.commons.io.input.CountingInputStream;
 
 import java.io.DataInput;
 import java.io.DataInputStream;
@@ -13,8 +12,9 @@ import java.io.InputStream;
  * An input for messages with their size known so unknown messages can be skipped.
  */
 public class MessageInput {
-    private final CountingInputStream countingInputStream;
+    private final InputStream inputStream;
     private final DataInputStream dataInputStream;
+    private BoundedInputStream messageStream;
     private int messageSize;
     private int messageFlags;
 
@@ -22,7 +22,7 @@ public class MessageInput {
      * @param inputStream Input stream to read from.
      */
     public MessageInput(InputStream inputStream) {
-        this.countingInputStream = new CountingInputStream(inputStream);
+        this.inputStream = inputStream;
         this.dataInputStream = new DataInputStream(inputStream);
     }
 
@@ -42,7 +42,8 @@ public class MessageInput {
             return null;
         }
 
-        return new DataInputStream(new BoundedInputStream(countingInputStream, messageSize));
+        messageStream = BoundedInputStream.builder().setInputStream(inputStream).setMaxCount(messageSize).get();
+        return new DataInputStream(messageStream);
     }
 
     /**
@@ -59,7 +60,7 @@ public class MessageInput {
      * @throws IOException On IO error
      */
     public void skipRemainingBytes() throws IOException {
-        long count = countingInputStream.resetByteCount();
+        long count = messageSize > 0 ? messageStream.getCount() : 0;
 
         if (count < messageSize) {
             IOUtils.skipFully(dataInputStream, messageSize - count);

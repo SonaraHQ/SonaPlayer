@@ -2,7 +2,6 @@ package com.sedmelluq.discord.lavaplayer.tools.io;
 
 import com.sedmelluq.discord.lavaplayer.tools.Units;
 import com.sedmelluq.discord.lavaplayer.track.info.AudioTrackInfoProvider;
-import org.apache.commons.io.input.CountingInputStream;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,16 +9,17 @@ import java.util.Collections;
 import java.util.List;
 
 public class NonSeekableInputStream extends SeekableInputStream {
-    private final CountingInputStream delegate;
+    private final InputStream delegate;
+    private long position;
 
     public NonSeekableInputStream(InputStream delegate) {
         super(Units.CONTENT_LENGTH_UNKNOWN, 0);
-        this.delegate = new CountingInputStream(delegate);
+        this.delegate = delegate;
     }
 
     @Override
     public long getPosition() {
-        return delegate.getByteCount();
+        return position;
     }
 
     @Override
@@ -39,12 +39,24 @@ public class NonSeekableInputStream extends SeekableInputStream {
 
     @Override
     public int read() throws IOException {
-        return delegate.read();
+        int value = delegate.read();
+
+        if (value >= 0) {
+            position++;
+        }
+
+        return value;
     }
 
     @Override
     public int read(byte[] buffer, int offset, int length) throws IOException {
-        return delegate.read(buffer, offset, length);
+        int count = delegate.read(buffer, offset, length);
+
+        if (count > 0) {
+            position += count;
+        }
+
+        return count;
     }
 
     @Override

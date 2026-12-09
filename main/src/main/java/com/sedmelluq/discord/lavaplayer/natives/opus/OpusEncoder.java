@@ -18,12 +18,16 @@ public class OpusEncoder extends NativeResourceHolder {
      * @param quality    Encoding quality (0-10)
      */
     public OpusEncoder(int sampleRate, int channels, int quality) {
-        library = OpusEncoderLibrary.getInstance();
-        instance = library.create(sampleRate, channels, OpusEncoderLibrary.APPLICATION_AUDIO, quality);
+        OpusEncoderLibrary library = OpusEncoderLibrary.getInstance();
+        long instance = library.create(sampleRate, channels, OpusEncoderLibrary.APPLICATION_AUDIO, quality);
+        this.library = library;
+        this.instance = instance;
 
         if (instance == 0) {
             throw new IllegalStateException("Failed to create an encoder instance");
         }
+
+        registerCleanup(() -> library.destroy(instance));
     }
 
     /**

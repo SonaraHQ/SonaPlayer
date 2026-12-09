@@ -25,12 +25,16 @@ public class Mp3Decoder extends NativeResourceHolder {
      * Create a new instance of mp3 decoder
      */
     public Mp3Decoder() {
-        library = Mp3DecoderLibrary.getInstance();
-        instance = library.create();
+        Mp3DecoderLibrary library = Mp3DecoderLibrary.getInstance();
+        long instance = library.create();
+        this.library = library;
+        this.instance = instance;
 
         if (instance == 0) {
             throw new IllegalStateException("Failed to create a decoder instance");
         }
+
+        registerCleanup(() -> library.destroy(instance));
     }
 
     /**
