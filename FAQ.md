@@ -14,7 +14,7 @@ which will cause runtime errors.
 Unfortunately it
 is [not possible](https://stackoverflow.com/questions/34201120/maven-set-dependency-mediation-strategy-to-newest-rather-than-nearest)
 to currently change the version conflict resolution strategy in Maven, so the only solution is
-to [check the dependency tree](https://maven.apache.org/plugins/maven-dependency-plugin/examples/resolving-conflicts-using-the-dependency-tree.html)
+to [check the dependency tree](https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html)
 and manually declare a dependency on the highest version of the affected package that can be seen in the tree.
 
 An alternative is to use Gradle, which has a sane default (and if necessary, highly configurable) version conflict
