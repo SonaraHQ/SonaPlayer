@@ -66,7 +66,8 @@ configurations.all {
 }
 ```
 
-Everything below is Lavaplayer's own README.
+Everything below is Lavaplayer's own README. Its install instructions are for Lavaplayer: for SonaPlayer, use the ones
+above.
 
 # LavaPlayer - Audio player library for Discord
 
@@ -93,7 +94,7 @@ number: [![Maven Central](https://img.shields.io/maven-central/v/dev.arbjerg/lav
 * Artifact: **dev.arbjerg:lavaplayer:x.y.z**
 
 Snapshots are published
-to https://maven.lavalink.dev/snapshots & https://s01.oss.sonatype.org/content/repositories/snapshots
+to https://maven.lavalink.dev/snapshots
 
 Using in Gradle:
 
