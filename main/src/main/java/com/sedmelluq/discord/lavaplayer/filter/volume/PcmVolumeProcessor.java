@@ -66,7 +66,7 @@ public class PcmVolumeProcessor {
         int endOffset = buffer.limit();
 
         for (int i = buffer.position(); i < endOffset; i++) {
-            int value = buffer.get(i) * integerMultiplier / 10000;
+            int value = (int) ((long) buffer.get(i) * integerMultiplier / 10000);
             buffer.put(i, (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, value)));
         }
     }
