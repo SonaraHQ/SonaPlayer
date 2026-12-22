@@ -15,7 +15,7 @@ and use SonaPlayer when they run on SonaLink. Only a plugin that uses an API add
 
 ### Changes from Lavaplayer
 
-SonaPlayer 1.0.2 is based on Lavaplayer 2.2.7 and adds the following. See the [changelog](CHANGELOG.md) for each
+SonaPlayer 1.0.3 is based on Lavaplayer 2.2.7 and adds the following. See the [changelog](CHANGELOG.md) for each
 release.
 
 - Marker handlers can learn about every seek with `SeekAwareTrackMarkerHandler`, and the position moves to the seek
@@ -36,10 +36,12 @@ release.
 - SoundCloud tracks play again: SoundCloud now serves them only as AAC over HLS (based on
   [lavaplayer#202](https://github.com/lavalink-devs/lavaplayer/pull/202)).
 - Loud peaks no longer flip to the opposite sign from 400% volume up.
+- A track that fails before playing anything always sends its exception first and ends as `LOAD_FAILED`, where it
+  sometimes ended as `FINISHED`.
 
 ### Using SonaPlayer
 
-SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). The examples use `1.0.2`, the latest
+SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). The examples use `1.0.3`, the latest
 release. A commit hash works as the version too.
 
 ```kotlin
@@ -49,7 +51,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:1.0.2")
+    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:1.0.3")
 }
 ```
 
@@ -58,7 +60,7 @@ When other libraries pull in `dev.arbjerg:lavaplayer` as well, swap it out so on
 ```kotlin
 configurations.all {
     resolutionStrategy.dependencySubstitution {
-        val version = "1.0.2"
+        val version = "1.0.3"
         substitute(module("dev.arbjerg:lavaplayer")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer:$version"))
         substitute(module("dev.arbjerg:lava-common")).using(module("com.github.SonaraHQ.SonaPlayer:lava-common:$version"))
         substitute(module("dev.arbjerg:lavaplayer-natives")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer-natives:$version"))

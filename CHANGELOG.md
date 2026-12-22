@@ -1,5 +1,9 @@
 # Change Log
 
+## SonaPlayer 1.0.3 -- 2026-12-22
+* Fixed tracks that fail before playing anything sometimes ending as `FINISHED`, ahead of their exception event. The
+  exception now always comes first, and the track ends as `LOAD_FAILED`
+
 ## SonaPlayer 1.0.2 -- 2026-12-22
 * Fixed loud peaks flipping to the opposite sign from 400% volume up
 
