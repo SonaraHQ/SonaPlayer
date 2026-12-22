@@ -1,5 +1,8 @@
 # Change Log
 
+## SonaPlayer 1.0.2 -- 2026-12-22
+* Fixed loud peaks flipping to the opposite sign from 400% volume up
+
 ## SonaPlayer 1.0.1 -- 2026-12-09
 * Fixed SoundCloud tracks failing with `Did not detect any supported formats`: SoundCloud now serves them only as AAC
   over HLS, from signed URLs that a `client_id` breaks. Based on https://github.com/lavalink-devs/lavaplayer/pull/202
