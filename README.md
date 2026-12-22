@@ -67,6 +67,11 @@ configurations.all {
 }
 ```
 
+### Contributing
+
+Start from the `dev` branch and open your pull request against it. `dev` is kept up to date with `main`, and every
+change is tested there before a release.
+
 Everything below is Lavaplayer's own README. Its install instructions are for Lavaplayer: for SonaPlayer, use the ones
 above.
 
