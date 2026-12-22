@@ -116,13 +116,14 @@ public class LocalAudioTrackExecutor implements AudioTrackExecutor {
                 if (interrupt != null) {
                     log.debug("Track {} was interrupted outside of execution loop.", audioTrack.getIdentifier());
                 } else {
-                    frameBuffer.setTerminateOnEmpty();
-
                     FriendlyException exception = ExceptionTools.wrapUnfriendlyExceptions("Something broke when playing the track.", FAULT, e);
                     ExceptionTools.log(log, exception, "playback of " + audioTrack.getIdentifier());
 
                     trackException = exception;
                     listener.onTrackException(audioTrack, exception);
+
+                    // The player may end the track right after this, so it has to know about the exception by then.
+                    frameBuffer.setTerminateOnEmpty();
 
                     ExceptionTools.rethrowErrors(e);
                 }
