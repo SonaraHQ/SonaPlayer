@@ -8,8 +8,7 @@ include(
     ":extensions:youtube-rotator",
     ":extensions:format-xm",
     ":natives",
-    ":natives-publish",
-    ":testbot"
+    ":natives-publish"
 )
 
 // https://github.com/gradle/gradle/issues/19254
