@@ -1,12 +1,13 @@
 #include "connector.h"
 #include <opus.h>
 
-CONNECTOR_EXPORT jlong JNICALL Java_com_sedmelluq_discord_lavaplayer_natives_opus_OpusEncoderLibrary_create(JNIEnv *jni, jobject me, jint sample_rate, jint channels, jint application, jint quality) {
+CONNECTOR_EXPORT jlong JNICALL Java_com_sedmelluq_discord_lavaplayer_natives_opus_OpusEncoderLibrary_create(JNIEnv *jni, jobject me, jint sample_rate, jint channels, jint application, jint quality, jint bitrate) {
 	int error;
 	OpusEncoder* encoder = opus_encoder_create(sample_rate, channels, application, &error);
 	
 	if (encoder != NULL) {
-		opus_encoder_ctl(encoder, OPUS_SET_COMPLEXITY_REQUEST, quality);
+		opus_encoder_ctl(encoder, OPUS_SET_COMPLEXITY(quality));
+		opus_encoder_ctl(encoder, OPUS_SET_BITRATE(bitrate));
 	}
 	
 	return (jlong) encoder;

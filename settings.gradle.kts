@@ -7,7 +7,6 @@ include(
     ":extensions",
     ":extensions:youtube-rotator",
     ":extensions:format-xm",
-    ":natives",
     ":natives-publish"
 )
 

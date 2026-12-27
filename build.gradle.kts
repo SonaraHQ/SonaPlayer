@@ -3,7 +3,6 @@
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 
 plugins {
-    id("de.undercouch.download") version "5.7.0"
     alias(libs.plugins.maven.publish.base) apply false
 }
 
@@ -24,7 +23,7 @@ allprojects {
 }
 
 subprojects {
-    if (project.name == "natives" || project.name == "extensions-project") {
+    if (project.name == "extensions-project") {
         return@subprojects
     }
 

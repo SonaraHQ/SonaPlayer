@@ -10,9 +10,12 @@ import com.sedmelluq.discord.lavaplayer.track.playback.AudioFrameBufferFactory;
  */
 public class AudioConfiguration {
     public static final int OPUS_QUALITY_MAX = 10;
+    public static final int OPUS_BITRATE_KBPS_MIN = 6;
+    public static final int OPUS_BITRATE_KBPS_MAX = 510;
 
     private volatile ResamplingQuality resamplingQuality;
     private volatile int opusEncodingQuality;
+    private volatile int opusBitrateKbps;
     private volatile AudioDataFormat outputFormat;
     private volatile boolean filterHotSwapEnabled;
     private volatile AudioFrameBufferFactory frameBufferFactory;
@@ -23,6 +26,7 @@ public class AudioConfiguration {
     public AudioConfiguration() {
         resamplingQuality = ResamplingQuality.LOW;
         opusEncodingQuality = OPUS_QUALITY_MAX;
+        opusBitrateKbps = 128;
         outputFormat = StandardAudioDataFormats.DISCORD_OPUS;
         filterHotSwapEnabled = false;
         frameBufferFactory = AllocatingAudioFrameBuffer::new;
@@ -42,6 +46,14 @@ public class AudioConfiguration {
 
     public void setOpusEncodingQuality(int opusEncodingQuality) {
         this.opusEncodingQuality = Math.max(0, Math.min(opusEncodingQuality, OPUS_QUALITY_MAX));
+    }
+
+    public int getOpusBitrateKbps() {
+        return opusBitrateKbps;
+    }
+
+    public void setOpusBitrateKbps(int opusBitrateKbps) {
+        this.opusBitrateKbps = Math.max(OPUS_BITRATE_KBPS_MIN, Math.min(opusBitrateKbps, OPUS_BITRATE_KBPS_MAX));
     }
 
     public AudioDataFormat getOutputFormat() {
@@ -75,6 +87,7 @@ public class AudioConfiguration {
         AudioConfiguration copy = new AudioConfiguration();
         copy.setResamplingQuality(resamplingQuality);
         copy.setOpusEncodingQuality(opusEncodingQuality);
+        copy.setOpusBitrateKbps(opusBitrateKbps);
         copy.setOutputFormat(outputFormat);
         copy.setFilterHotSwapEnabled(filterHotSwapEnabled);
         copy.setFrameBufferFactory(frameBufferFactory);

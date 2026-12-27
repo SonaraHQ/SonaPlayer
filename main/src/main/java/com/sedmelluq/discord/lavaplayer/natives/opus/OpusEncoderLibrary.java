@@ -7,6 +7,7 @@ import java.nio.ShortBuffer;
 
 class OpusEncoderLibrary {
     static final int APPLICATION_AUDIO = 2049;
+    static final int BITRATE_AUTO = -1000;
 
     private OpusEncoderLibrary() {
 
@@ -17,7 +18,7 @@ class OpusEncoderLibrary {
         return new OpusEncoderLibrary();
     }
 
-    native long create(int sampleRate, int channels, int application, int quality);
+    native long create(int sampleRate, int channels, int application, int quality, int bitrate);
 
     native void destroy(long instance);
 
