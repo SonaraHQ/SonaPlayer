@@ -21,6 +21,8 @@ public class Mp3FrameReader {
     private int frameBufferPosition;
     private int scanBufferPosition;
     private boolean frameHeaderRead;
+    private int seekSampleRate;
+    private long seekCheckEnd;
 
     /**
      * @param inputStream Input buffer to read from
@@ -92,7 +94,8 @@ public class Mp3FrameReader {
         boolean invalid = offset < 0
             || !Mp3Decoder.hasFrameSync(scanBuffer, offset)
             || Mp3Decoder.isUnsupportedVersion(scanBuffer, offset)
-            || !Mp3Decoder.isValidFrame(scanBuffer, offset);
+            || !Mp3Decoder.isValidFrame(scanBuffer, offset)
+            || (inputStream.getPosition() < seekCheckEnd && Mp3Decoder.getFrameSampleRate(scanBuffer, offset) != seekSampleRate);
 
         if (invalid)
             return false;
@@ -129,6 +132,18 @@ public class Mp3FrameReader {
     public void nextFrame() {
         frameHeaderRead = false;
         frameBufferPosition = 0;
+    }
+
+    /**
+     * Forget the current frame after a seek. The stream may now be in the middle of a frame, where the audio data can look
+     * like a frame header, so headers with another sample rate are ignored for the length of two frames.
+     *
+     * @param sampleRate Sample rate of the track
+     */
+    public void nextFrameAfterSeek(int sampleRate) {
+        nextFrame();
+        seekSampleRate = sampleRate;
+        seekCheckEnd = inputStream.getPosition() + 2L * Mp3Decoder.getMaximumFrameSize();
     }
 
     /**

@@ -150,7 +150,7 @@ public class Mp3TrackProvider implements AudioTrackInfoProvider {
             long actualTimecode = frameIndex * MPEG1_SAMPLES_PER_FRAME * 1000 / sampleRate;
             downstream.seekPerformed(timecode, actualTimecode);
 
-            frameReader.nextFrame();
+            frameReader.nextFrameAfterSeek(sampleRate);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
