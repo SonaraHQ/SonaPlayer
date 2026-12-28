@@ -88,6 +88,115 @@ class PlaybackPositionSpec extends Specification {
         3      | 2
     }
 
+    def "applies new filters to the audio that is already buffered, from speed #before to #after"() {
+        given:
+        manager.frameBufferDuration = 5000
+        player.filterFactory = before == 1 ? null : new SpeedFactory(before)
+        player.playTrack(new TellingTrack())
+        play(100)
+        sleep(200)
+
+        when:
+        player.filterFactory = after == 1 ? null : new SpeedFactory(after)
+        def positions = playInRealTime(30).collect { heard(it) }
+        positions += play(400).collect { heard(it) }
+
+        def steps = (1..<positions.size()).collect { index -> positions[index] - positions[index - 1] }
+        def change = steps.findIndexOf { it == 20 * after }
+
+        then:
+        change in 0..15
+        steps.take(change).every { it == 20 * before }
+        steps.drop(change + 1).every { it == 20 * after }
+
+        where:
+        before | after
+        1      | 2
+        2      | 1
+        2      | 3
+        3      | 1
+    }
+
+    def "follows the track when the filters are removed and added again at once"() {
+        given:
+        def track = new TellingTrack()
+        manager.frameBufferDuration = 5000
+        track.readDelay = 5
+        player.filterFactory = new SpeedFactory(3)
+        player.playTrack(track)
+        sleep(1500)
+
+        when:
+        player.filterFactory = null
+        sleep(50)
+        player.filterFactory = new SpeedFactory(2)
+        sleep(50)
+        track.readDelay = 0
+        def frames = play(300)
+
+        then:
+        frames.every { Math.abs(it.timecode - heard(it)) <= 40 }
+    }
+
+    def "keeps playing while a slow seek follows a filter change"() {
+        given:
+        manager.frameBufferDuration = 5000
+        player.playTrack(new TellingTrack(0, 400))
+        play(100)
+        sleep(200)
+
+        when:
+        player.filterFactory = new SpeedFactory(2)
+        player.provide()
+        sleep(delay)
+        player.playingTrack.position = 60_000
+
+        def frames = (1..60).collect {
+            sleep(20)
+            player.provide()
+        }
+
+        then:
+        frames.every { it != null }
+        frames.last().timecode > 60_000
+
+        where:
+        delay << [0, 1, 3, 10, 30]
+    }
+
+    def "seeks back while slow input follows a filter change, seek ghosting #ghosting"() {
+        given:
+        def track = new TellingTrack()
+        manager.useSeekGhosting = ghosting
+        manager.frameBufferDuration = 5000
+        player.playTrack(track)
+        play(500)
+        sleep(200)
+
+        when:
+        track.readDelay = 5
+        player.filterFactory = new SpeedFactory(2)
+        player.provide()
+        sleep(200)
+        player.playingTrack.position = 1000
+        sleep(200)
+        track.readDelay = 0
+        def frames = play(50)
+
+        then:
+        frames.any { it.timecode >= 1000 && it.timecode <= 1100 }
+
+        where:
+        ghosting << [true, false]
+    }
+
+    private List<AudioFrame> playInRealTime(int count) {
+        (1..count).collect {
+            sleep(20)
+            player.provide(5, TimeUnit.SECONDS)
+        }
+    }
+
     private List<AudioFrame> play(int count) {
         (1..count).collect { player.provide(5, TimeUnit.SECONDS) }
     }
@@ -99,10 +208,13 @@ class PlaybackPositionSpec extends Specification {
     /** A track whose samples hold their own position, in steps of 10 ms. */
     static class TellingTrack extends BaseAudioTrack {
         private final long seekError
+        private final long seekDelay
+        volatile long readDelay
 
-        TellingTrack(long seekError = 0) {
+        TellingTrack(long seekError = 0, long seekDelay = 0) {
             super(new AudioTrackInfo("title", "author", 300_000, "id", false, "uri"))
             this.seekError = seekError
+            this.seekDelay = seekDelay
         }
 
         @Override
@@ -117,8 +229,13 @@ class PlaybackPositionSpec extends Specification {
                     position += 10
 
                     pipeline.process(samples, 0, samples.length)
+
+                    if (readDelay > 0) {
+                        Thread.sleep(readDelay)
+                    }
                 }
             }, { long requested ->
+                sleep(seekDelay)
                 position = Math.max(0, requested - seekError)
                 pipeline.seekPerformed(requested, position)
             })

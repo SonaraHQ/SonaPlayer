@@ -20,6 +20,13 @@ public interface AudioChunkEncoder {
     void encode(ShortBuffer buffer, ByteBuffer out);
 
     /**
+     * @return Number of samples per channel by which the encoded audio lags behind the input.
+     */
+    default int getDelay() {
+        return 0;
+    }
+
+    /**
      * Frees up all held resources.
      */
     void close();

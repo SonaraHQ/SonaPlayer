@@ -10,6 +10,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A frame buffer. Stores the specified duration worth of frames in the internal buffer.
@@ -18,9 +19,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class AllocatingAudioFrameBuffer extends AbstractAudioFrameBuffer {
     private static final Logger log = LoggerFactory.getLogger(AudioFrameBuffer.class);
 
+    private static final int FRAMES_LEFT_WHEN_TAKING = 5;
+
     private final int fullCapacity;
     private final ArrayBlockingQueue<AudioFrame> audioFrames;
     private final AtomicBoolean stopping;
+    private int framesToReplace;
+    private long replacedTimecode;
 
     /**
      * @param bufferDuration The length of the internal buffer in milliseconds
@@ -123,6 +128,8 @@ public class AllocatingAudioFrameBuffer extends AbstractAudioFrameBuffer {
     @Override
     public void clear() {
         audioFrames.clear();
+        framesToReplace = 0;
+        replacedTimecode = 0;
     }
 
     @Override
@@ -157,6 +164,31 @@ public class AllocatingAudioFrameBuffer extends AbstractAudioFrameBuffer {
     }
 
     @Override
+    public Long takeFrom(long timecode, List<AudioFrame> frames) {
+        List<AudioFrame> taken = new ArrayList<>();
+        AtomicInteger index = new AtomicInteger();
+        long earliestTimecode = Math.max(timecode, replacedTimecode - 1);
+
+        synchronized (synchronizer) {
+            if (!clearOnInsert) {
+                audioFrames.removeIf(frame -> {
+                    boolean stays = index.getAndIncrement() < FRAMES_LEFT_WHEN_TAKING;
+                    return frame.getTimecode() >= earliestTimecode && (stays ? frames : taken).add(frame) && !stays;
+                });
+            }
+        }
+
+        if (taken.isEmpty()) {
+            return null;
+        }
+
+        framesToReplace += taken.size();
+        replacedTimecode = taken.get(0).getTimecode();
+        frames.addAll(taken);
+        return replacedTimecode;
+    }
+
+    @Override
     public void consume(AudioFrame frame) throws InterruptedException {
         // If an interrupt sent along with setting the stopping status was silently consumed elsewhere, this check should
         // still trigger. Guarantees that stopped tracks cannot get stuck in this method. Possible performance improvement:
@@ -169,15 +201,24 @@ public class AllocatingAudioFrameBuffer extends AbstractAudioFrameBuffer {
             receivedFrames = true;
 
             if (clearOnInsert) {
-                audioFrames.clear();
+                clear();
                 clearOnInsert = false;
+            }
+
+            if (framesToReplace > 0 && frame.getTimecode() < replacedTimecode - 1) {
+                return;
             }
 
             if (frame instanceof AbstractMutableAudioFrame) {
                 frame = ((AbstractMutableAudioFrame) frame).freeze();
             }
 
-            audioFrames.put(frame);
+            // Replaced without blocking, so that a seek cannot interrupt it: these frames play until the seek is done.
+            if (framesToReplace > 0 && audioFrames.offer(frame)) {
+                framesToReplace--;
+            } else {
+                audioFrames.put(frame);
+            }
         }
     }
 

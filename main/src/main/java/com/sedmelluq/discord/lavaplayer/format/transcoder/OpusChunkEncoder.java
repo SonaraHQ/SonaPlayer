@@ -51,6 +51,11 @@ public class OpusChunkEncoder implements AudioChunkEncoder {
     }
 
     @Override
+    public int getDelay() {
+        return format.sampleRate * 13 / 2000;
+    }
+
+    @Override
     public void close() {
         encoder.close();
     }

@@ -7,6 +7,7 @@ import com.sedmelluq.discord.lavaplayer.filter.volume.AudioFrameVolumeChanger;
 import com.sedmelluq.discord.lavaplayer.format.AudioDataFormat;
 import com.sedmelluq.discord.lavaplayer.format.OpusAudioDataFormat;
 import com.sedmelluq.discord.lavaplayer.natives.opus.OpusDecoder;
+import com.sedmelluq.discord.lavaplayer.track.playback.AudioFrame;
 import com.sedmelluq.discord.lavaplayer.track.playback.AudioProcessingContext;
 import com.sedmelluq.discord.lavaplayer.track.playback.MutableAudioFrame;
 import org.slf4j.Logger;
@@ -15,6 +16,8 @@ import org.slf4j.LoggerFactory;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * A router for opus packets to the output specified by an audio processing context. It automatically detects if the
@@ -172,23 +175,43 @@ public class OpusPacketRouter {
         }
     }
 
-    private void checkDecoderNecessity() {
+    private void checkDecoderNecessity() throws InterruptedException {
         if (AudioPipelineFactory.isProcessingRequired(context, inputFormat)) {
             if (opusDecoder == null) {
                 log.debug("Enabling reencode mode on opus track.");
 
                 initialiseDecoder();
 
+                List<AudioFrame> frames = new ArrayList<>();
+                boolean replacing = context.playerOptions.filterFactory.get() != null
+                    && context.frameBuffer.takeFrom(0, frames) != null;
+
                 AudioFrameVolumeChanger.apply(context);
+
+                if (replacing) {
+                    reprocess(frames);
+                }
             }
-        } else {
-            if (opusDecoder != null) {
+        } else if (opusDecoder != null) {
+            // Empty input makes the filters replay the buffered audio without them.
+            downstream.process(new short[0], 0, 0);
+
+            if (!AudioPipelineFactory.isProcessingRequired(context, inputFormat)) {
                 log.debug("Enabling passthrough mode on opus track.");
 
                 destroyDecoder();
 
                 AudioFrameVolumeChanger.apply(context);
             }
+        }
+    }
+
+    private void reprocess(List<AudioFrame> frames) throws InterruptedException {
+        long timecode = frames.get(0).getTimecode();
+        downstream.seekPerformed(timecode, timecode);
+
+        for (AudioFrame frame : frames) {
+            passDownstream(ByteBuffer.wrap(frame.getData()), context.outputFormat.chunkSampleCount);
         }
     }
 
