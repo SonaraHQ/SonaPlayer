@@ -5,4 +5,11 @@ package com.sedmelluq.discord.lavaplayer.filter;
  * methods of the interfaces it extends.
  */
 public interface UniversalPcmAudioFilter extends ShortPcmAudioFilter, SplitShortPcmAudioFilter, FloatPcmAudioFilter {
+    /**
+     * Indicates that the filters before this one now go through the track at another speed.
+     *
+     * @param speed See {@link PcmFilterFactory#getSpeed()}.
+     */
+    default void speedChanged(double speed) {
+    }
 }

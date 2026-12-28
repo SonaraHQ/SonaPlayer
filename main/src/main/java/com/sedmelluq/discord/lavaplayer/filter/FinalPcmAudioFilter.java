@@ -23,7 +23,8 @@ public class FinalPcmAudioFilter implements UniversalPcmAudioFilter {
 
     private long ignoredFrames;
     private long timecodeBase;
-    private long timecodeSampleOffset;
+    private double timecodeSampleOffset;
+    private double speed = 1.0;
 
     /**
      * @param context        Configuration and output information for processing
@@ -48,13 +49,19 @@ public class FinalPcmAudioFilter implements UniversalPcmAudioFilter {
     @Override
     public void seekPerformed(long requestedTime, long providedTime) {
         frameBuffer.clear();
-        ignoredFrames = requestedTime > providedTime ? (requestedTime - providedTime) * format.channelCount * format.sampleRate / 1000L : 0;
+        ignoredFrames = requestedTime > providedTime ? (long) ((requestedTime - providedTime) * format.sampleRate / 1000L / speed) * format.channelCount : 0;
         timecodeBase = Math.max(requestedTime, providedTime);
         timecodeSampleOffset = 0;
 
         if (ignoredFrames > 0) {
             log.debug("Ignoring {} frames due to inaccurate seek (requested {}, provided {}).", ignoredFrames, requestedTime, providedTime);
         }
+    }
+
+    @Override
+    public void speedChanged(double speed) {
+        ignoredFrames = (long) (ignoredFrames / format.channelCount * this.speed / speed) * format.channelCount;
+        this.speed = speed;
     }
 
     @Override
@@ -151,7 +158,7 @@ public class FinalPcmAudioFilter implements UniversalPcmAudioFilter {
 
     private void dispatch() throws InterruptedException {
         if (!frameBuffer.hasRemaining()) {
-            long timecode = timecodeBase + timecodeSampleOffset * 1000 / format.sampleRate;
+            long timecode = timecodeBase + (long) (timecodeSampleOffset * 1000 / format.sampleRate);
             frameBuffer.clear();
 
             for (AudioPostProcessor postProcessor : postProcessors) {
@@ -160,7 +167,7 @@ public class FinalPcmAudioFilter implements UniversalPcmAudioFilter {
 
             frameBuffer.clear();
 
-            timecodeSampleOffset += format.chunkSampleCount;
+            timecodeSampleOffset += format.chunkSampleCount * speed;
         }
     }
 }

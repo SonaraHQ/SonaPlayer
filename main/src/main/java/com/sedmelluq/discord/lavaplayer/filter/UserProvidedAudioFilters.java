@@ -32,6 +32,7 @@ public class UserProvidedAudioFilters extends CompositeAudioFilter {
                                                   UniversalPcmAudioFilter nextFilter) {
 
         PcmFilterFactory factory = context.playerOptions.filterFactory.get();
+        nextFilter.speedChanged(factory == null ? 1.0 : factory.getSpeed());
 
         if (factory == null) {
             return new AudioFilterChain(nextFilter, Collections.emptyList(), null);

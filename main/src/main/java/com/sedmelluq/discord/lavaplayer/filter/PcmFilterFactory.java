@@ -22,4 +22,12 @@ public interface PcmFilterFactory {
      * @return The list of filters in the built chain. May be empty, but not <code>null</code>.
      */
     List<AudioFilter> buildChain(AudioTrack track, AudioDataFormat format, UniversalPcmAudioFilter output);
+
+    /**
+     * @return How fast the built chain goes through the track, 2.0 when it outputs half of the samples it receives. The
+     * position of the track is calculated with it.
+     */
+    default double getSpeed() {
+        return 1.0;
+    }
 }
