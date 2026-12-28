@@ -57,3 +57,40 @@ jobs:
                         extensions/format-xm/build/libs/lavaplayer-ext-format-xm-*.jar
                         extensions/youtube-rotator/build/libs/lavaplayer-ext-youtube-rotator-*.jar
                         natives-publish/build/libs/lavaplayer-natives-*.jar
+
+    test:
+        name: Test on ${{ matrix.os }}
+        runs-on: ${{ matrix.os }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ macos-26, macos-26-intel, ubuntu-24.04-arm, windows-latest ]
+        steps:
+            -   name: Checkout
+                uses: actions/checkout@v7
+
+            -   name: Setup Java
+                uses: actions/setup-java@v6
+                with:
+                    distribution: zulu
+                    java-version: 17
+                    cache: gradle
+
+            -   name: Run the tests with the native library of this system
+                run: ./gradlew :main:test --no-daemon
+
+    # GitHub actions don't run inside an Alpine container on ARM, so Docker starts it
+    test-alpine-arm:
+        name: Test on Alpine ARM
+        runs-on: ubuntu-24.04-arm
+        steps:
+            -   name: Checkout
+                uses: actions/checkout@v7
+
+            -   name: Run the tests with the native library of this system
+                run: |
+                    docker run --rm -v "$PWD:/app" -w /app azul/zulu-openjdk-alpine:17 sh -c "
+                        apk add --no-cache git &&
+                        git config --global --add safe.directory /app &&
+                        ./gradlew :main:test --no-daemon
+                    "
