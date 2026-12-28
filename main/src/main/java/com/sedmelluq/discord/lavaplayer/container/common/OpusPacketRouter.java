@@ -36,6 +36,7 @@ public class OpusPacketRouter {
     private long currentFrameDuration;
     private long currentTimecode;
     private long requestedTimecode;
+    private long startTimecode;
     private OpusDecoder opusDecoder;
     private AudioPipeline downstream;
     private ByteBuffer directInput;
@@ -69,6 +70,7 @@ public class OpusPacketRouter {
     public void seekPerformed(long requestedTimecode, long providedTimecode) {
         this.requestedTimecode = requestedTimecode;
         currentTimecode = providedTimecode;
+        startTimecode = providedTimecode;
 
         if (downstream != null) {
             downstream.seekPerformed(requestedTimecode, providedTimecode);
@@ -182,9 +184,10 @@ public class OpusPacketRouter {
 
                 initialiseDecoder();
 
+                /* earlier frames come from another router, which may have filtered them already */
                 List<AudioFrame> frames = new ArrayList<>();
                 boolean replacing = context.playerOptions.filterFactory.get() != null
-                    && context.frameBuffer.takeFrom(0, frames) != null;
+                    && context.frameBuffer.takeFrom(startTimecode + 1, frames) != null;
 
                 AudioFrameVolumeChanger.apply(context);
 

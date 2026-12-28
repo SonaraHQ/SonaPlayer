@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.sedmelluq.discord.lavaplayer.tools.FriendlyException.Severity.SUSPICIOUS;
 
@@ -21,6 +20,8 @@ public class OggAudioTrack extends BaseAudioTrack {
     private static final Logger log = LoggerFactory.getLogger(OggAudioTrack.class);
 
     private final SeekableInputStream inputStream;
+    private OggPacketInputStream packetInputStream;
+    private OggTrackHandler handler;
 
     /**
      * @param trackInfo   Track info
@@ -34,7 +35,8 @@ public class OggAudioTrack extends BaseAudioTrack {
 
     @Override
     public void process(final LocalAudioTrackExecutor localExecutor) throws IOException {
-        OggPacketInputStream packetInputStream = new OggPacketInputStream(inputStream, false);
+        inputStream.setReportRestarts(true);
+        packetInputStream = new OggPacketInputStream(inputStream, false);
         OggTrackBlueprint blueprint = OggTrackLoader.loadTrackBlueprint(packetInputStream);
 
         log.debug("Starting to play an OGG track {}", getIdentifier());
@@ -43,33 +45,47 @@ public class OggAudioTrack extends BaseAudioTrack {
             throw new IOException("Stream terminated before the first packet.");
         }
 
-        OggTrackHandler handler = blueprint.loadTrackHandler(packetInputStream);
-        AtomicBoolean initialised = new AtomicBoolean(false);
-        localExecutor.executeProcessingLoop(() -> {
-            try {
-                processTrackLoop(packetInputStream, localExecutor.getProcessingContext(), handler, blueprint, initialised);
-            } catch (IOException e) {
-                throw new FriendlyException("Stream broke when playing OGG track.", SUSPICIOUS, e);
-            }
-        }, handler::seekToTimecode, true);
+        handler = blueprint.loadTrackHandler(packetInputStream);
+
+        try {
+            handler.initialise(localExecutor.getProcessingContext(), 0, 0);
+
+            localExecutor.executeProcessingLoop(() -> {
+                try {
+                    processTrackLoop(localExecutor.getProcessingContext());
+                } catch (IOException e) {
+                    throw new FriendlyException("Stream broke when playing OGG track.", SUSPICIOUS, e);
+                }
+            }, timecode -> handler.seekToTimecode(timecode), true);
+        } finally {
+            handler.close();
+        }
     }
 
-    private void processTrackLoop(OggPacketInputStream packetInputStream,
-                                  AudioProcessingContext context,
-                                  OggTrackHandler handler,
-                                  OggTrackBlueprint blueprint,
-                                  AtomicBoolean initialised) throws IOException, InterruptedException {
-        while (blueprint != null) {
-            // fix: only initialise once to avoid resetting the reported playback position
-            if (initialised.compareAndSet(false, true)) {
-                handler.initialise(context, 0, 0);
+    private void processTrackLoop(AudioProcessingContext context) throws IOException, InterruptedException {
+        while (true) {
+            OggTrackBlueprint blueprint;
+
+            try {
+                handler.provideFrames();
+                blueprint = OggTrackLoader.loadTrackBlueprint(packetInputStream);
+            } catch (SeekableInputStream.RestartedException e) {
+                log.debug("OGG track {} starts again after a lost connection.", getIdentifier());
+                packetInputStream = new OggPacketInputStream(inputStream, false);
+                blueprint = OggTrackLoader.loadTrackBlueprint(packetInputStream);
             }
 
-            handler.provideFrames();
-            blueprint = OggTrackLoader.loadTrackBlueprint(packetInputStream);
+            if (blueprint == null) {
+                return;
+            }
 
-            // reset initialised state so the next chained stream can be initialised
-            initialised.set(false);
+            handler.close();
+            handler = blueprint.loadTrackHandler(packetInputStream);
+
+            /* the next song of a radio continues the timecodes, as the end of the previous one is still buffered */
+            Long lastTimecode = context.frameBuffer.getLastInputTimecode();
+            long timecode = lastTimecode == null ? getPosition() : lastTimecode + context.outputFormat.frameDuration();
+            handler.initialise(context, timecode, timecode);
         }
     }
 }

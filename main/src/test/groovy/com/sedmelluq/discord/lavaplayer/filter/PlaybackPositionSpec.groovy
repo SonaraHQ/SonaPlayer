@@ -4,6 +4,8 @@ import com.sedmelluq.discord.lavaplayer.format.AudioDataFormat
 import com.sedmelluq.discord.lavaplayer.format.StandardAudioDataFormats
 import com.sedmelluq.discord.lavaplayer.player.AudioPlayer
 import com.sedmelluq.discord.lavaplayer.player.DefaultAudioPlayerManager
+import com.sedmelluq.discord.lavaplayer.source.local.LocalAudioSourceManager
+import com.sedmelluq.discord.lavaplayer.track.AudioReference
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack
 import com.sedmelluq.discord.lavaplayer.track.AudioTrackInfo
 import com.sedmelluq.discord.lavaplayer.track.BaseAudioTrack
@@ -12,6 +14,7 @@ import com.sedmelluq.discord.lavaplayer.track.playback.AudioFrame
 import com.sedmelluq.discord.lavaplayer.track.playback.LocalAudioTrackExecutor
 import spock.lang.AutoCleanup
 import spock.lang.Specification
+import spock.lang.TempDir
 
 import java.nio.ByteBuffer
 import java.util.concurrent.CompletableFuture
@@ -20,6 +23,9 @@ import java.util.concurrent.TimeUnit
 class PlaybackPositionSpec extends Specification {
     @AutoCleanup("shutdown")
     DefaultAudioPlayerManager manager = new DefaultAudioPlayerManager()
+
+    @TempDir
+    File directory
 
     AudioPlayer player
 
@@ -211,6 +217,41 @@ class PlaybackPositionSpec extends Specification {
 
         where:
         ghosting << [true, false]
+    }
+
+    def "plays every song of an ogg radio when the filters change around the end of one, from speed #before to #after"() {
+        given: "six songs of three seconds in a row, the way a radio sends them"
+        def radio = new File(directory, "radio.ogg")
+        6.times { radio << getClass().getResource("/ogg/tagged.opus").bytes }
+
+        manager.frameBufferDuration = 5000
+        player.filterFactory = before == 0 ? null : new SpeedFactory(before)
+        player.playTrack(new LocalAudioSourceManager().loadItem(manager, new AudioReference(radio.path, null)) as AudioTrack)
+        def frames = play(played)
+        sleep(200)
+
+        when:
+        player.filterFactory = after == 0 ? null : new SpeedFactory(after)
+        def frame
+
+        while ((frame = player.provide(5, TimeUnit.SECONDS)) != null) {
+            frames << frame
+        }
+
+        def steps = (1..<frames.size()).collect { index -> frames[index].timecode - frames[index - 1].timecode }
+
+        then:
+        steps.every { it > 0 && it <= 80 }
+        frames.last().timecode > 17_000
+
+        where:
+        before | after | played
+        1      | 1     | 40
+        1      | 1     | 130
+        1      | 2     | 40
+        0      | 2     | 40
+        0      | 1     | 130
+        2      | 0     | 40
     }
 
     private List<AudioFrame> playInRealTime(int count) {

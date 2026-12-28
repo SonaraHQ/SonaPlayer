@@ -12,6 +12,7 @@ import java.util.List;
  */
 public abstract class SeekableInputStream extends InputStream {
     protected long contentLength;
+    protected boolean reportRestarts;
     private final long maxSkipDistance;
 
     /**
@@ -35,6 +36,14 @@ public abstract class SeekableInputStream extends InputStream {
      */
     public long getMaxSkipDistance() {
         return maxSkipDistance;
+    }
+
+    /**
+     * @param reportRestarts Whether a stream without an end throws a {@link RestartedException} when it lost its connection
+     *                       and starts from its headers again, instead of continuing without a word.
+     */
+    public void setReportRestarts(boolean reportRestarts) {
+        this.reportRestarts = reportRestarts;
     }
 
     /**
@@ -102,4 +111,10 @@ public abstract class SeekableInputStream extends InputStream {
     }
 
     public abstract List<AudioTrackInfoProvider> getTrackInfoProviders();
+
+    /**
+     * Thrown when the stream starts from the beginning again. The next read returns its first byte.
+     */
+    public static class RestartedException extends RuntimeException {
+    }
 }

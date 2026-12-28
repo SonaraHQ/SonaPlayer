@@ -146,6 +146,12 @@ public class PersistentHttpStream extends SeekableInputStream implements AutoClo
             }
         }
 
+        /* a radio ignores the requested range */
+        if (reportRestarts && position > 0 && contentLength == Units.CONTENT_LENGTH_UNKNOWN && lastStatusCode == HttpStatus.SC_OK) {
+            position = 0;
+            throw new RestartedException();
+        }
+
         return true;
     }
 
