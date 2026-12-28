@@ -1,5 +1,40 @@
 # Change Log
 
+## SonaPlayer 1.1.0 -- 2026-12-28
+**Check your code if it corrects the track position under a speed filter:** SonaPlayer now does it, so yours would count
+the speed twice.
+
+### Filters
+* The position follows the track when a filter changes the speed. At speed 1.5, a sound at 4:00 was reported at 2:40.
+  A `PcmFilterFactory` that changes the speed gives it with `getSpeed()`, which returns `1.0` by default
+* A filter change is heard after about 0.2 seconds, where the whole frame buffer had to play first, 5 seconds by
+  default. It still waits in the last seconds of a track and with `NonAllocatingAudioFrameBuffer`. A player takes
+  6 KB more memory, or 141 KB with a filter, which also needs a second Opus encoder
+
+### Sound
+* Added `AudioConfiguration.setOpusBitrateKbps`, from 6 to 510. Encoded audio is now at 128 kbps by default, up from
+  about 99. Opus tracks played without filters or volume changes keep their own bitrate
+* Updated the native library to Opus 1.6.1, mpg123 1.34.1, fdk-aac 3.0.0, libvorbis 1.3.7, libogg 1.3.6 and
+  libsamplerate 0.2.2. Windows no longer needs `libmpg123-0.dll`
+
+### Fixes
+* Asking a track for its duration or its position, or seeking in it, could block until the track ended when the call
+  came at the moment the track started
+* An Ogg file started from a position failed with an exception
+* Ogg radios:
+  * The radio goes on after a lost connection, where it could stop on the headers sent again
+  * A Vorbis song with other settings than the one before is no longer distorted
+  * The position keeps counting from one song to the next instead of going back to 0
+  * The decoders and encoders of a song are closed when it ends
+* Some seeks in MP3 tracks started on the wrong bytes, which lost a bit of audio and printed
+  `Big change (MPEG version, layer, rate). Frankenstein stream?`
+
+### Project
+* The tests also run on macOS (Intel and Apple Silicon), Windows, and ARM with glibc and musl
+* `natives/Dockerfile` builds the native library for every platform and replaces the Gradle build
+* Removed the old demos and the test bot, and added a [security policy](SECURITY.md)
+* Updated Jackson, org.json, Rhino, Groovy, Logback and Gradle
+
 ## SonaPlayer 1.0.3 -- 2026-12-22
 * Fixed tracks that fail before playing anything sometimes ending as `FINISHED`, ahead of their exception event. The
   exception now always comes first, and the track ends as `LOAD_FAILED`

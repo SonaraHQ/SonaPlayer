@@ -15,7 +15,7 @@ and use SonaPlayer when they run on SonaLink. Only a plugin that uses an API add
 
 ### Changes from Lavaplayer
 
-SonaPlayer 1.0.3 is based on Lavaplayer 2.2.7 and adds the following. See the [changelog](CHANGELOG.md) for each
+SonaPlayer 1.1.0 is based on Lavaplayer 2.2.7 and adds the following. See the [changelog](CHANGELOG.md) for each
 release.
 
 - Marker handlers can learn about every seek with `SeekAwareTrackMarkerHandler`, and the position moves to the seek
@@ -38,10 +38,16 @@ release.
 - Loud peaks no longer flip to the opposite sign from 400% volume up.
 - A track that fails before playing anything always sends its exception first and ends as `LOAD_FAILED`, where it
   sometimes ended as `FINISHED`.
+- The position follows the track when a filter changes the speed, and a filter change is heard after about 0.2 seconds
+  instead of 5.
+- The bitrate of encoded audio can be set with `AudioConfiguration.setOpusBitrateKbps`, 128 kbps by default.
+- Asking about a track that is starting no longer blocks until the track ends.
+- Ogg radios go on after a lost connection, and Ogg files can start from a position.
+- The native library uses Opus 1.6.1 and the latest versions of the other codecs.
 
 ### Using SonaPlayer
 
-SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). The examples use `1.0.3`, the latest
+SonaPlayer is published on [JitPack](https://jitpack.io/#SonaraHQ/SonaPlayer). The examples use `1.1.0`, the latest
 release. A commit hash works as the version too.
 
 ```kotlin
@@ -51,7 +57,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:1.0.3")
+    implementation("com.github.SonaraHQ.SonaPlayer:lavaplayer:1.1.0")
 }
 ```
 
@@ -60,7 +66,7 @@ When other libraries pull in `dev.arbjerg:lavaplayer` as well, swap it out so on
 ```kotlin
 configurations.all {
     resolutionStrategy.dependencySubstitution {
-        val version = "1.0.3"
+        val version = "1.1.0"
         substitute(module("dev.arbjerg:lavaplayer")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer:$version"))
         substitute(module("dev.arbjerg:lava-common")).using(module("com.github.SonaraHQ.SonaPlayer:lava-common:$version"))
         substitute(module("dev.arbjerg:lavaplayer-natives")).using(module("com.github.SonaraHQ.SonaPlayer:lavaplayer-natives:$version"))
