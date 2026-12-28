@@ -7,7 +7,7 @@ import com.sedmelluq.discord.lavaplayer.track.playback.LocalAudioTrackExecutor;
  * track is created, but is passed when processDelegate() is called.
  */
 public abstract class DelegatedAudioTrack extends BaseAudioTrack {
-    private InternalAudioTrack delegate;
+    private volatile InternalAudioTrack delegate;
 
     /**
      * @param trackInfo Track info
@@ -16,12 +16,12 @@ public abstract class DelegatedAudioTrack extends BaseAudioTrack {
         super(trackInfo);
     }
 
-    protected synchronized void processDelegate(InternalAudioTrack delegate, LocalAudioTrackExecutor localExecutor)
+    protected void processDelegate(InternalAudioTrack delegate, LocalAudioTrackExecutor localExecutor)
         throws Exception {
 
+        delegate.assignExecutor(localExecutor, false);
         this.delegate = delegate;
 
-        delegate.assignExecutor(localExecutor, false);
         delegate.process(localExecutor);
     }
 
@@ -30,43 +30,17 @@ public abstract class DelegatedAudioTrack extends BaseAudioTrack {
         if (delegate != null) {
             delegate.setPosition(position);
         } else {
-            synchronized (this) {
-                if (delegate != null) {
-                    delegate.setPosition(position);
-                } else {
-                    super.setPosition(position);
-                }
-            }
+            super.setPosition(position);
         }
     }
 
     @Override
     public long getDuration() {
-        if (delegate != null) {
-            return delegate.getDuration();
-        } else {
-            synchronized (this) {
-                if (delegate != null) {
-                    return delegate.getDuration();
-                } else {
-                    return super.getDuration();
-                }
-            }
-        }
+        return delegate != null ? delegate.getDuration() : super.getDuration();
     }
 
     @Override
     public long getPosition() {
-        if (delegate != null) {
-            return delegate.getPosition();
-        } else {
-            synchronized (this) {
-                if (delegate != null) {
-                    return delegate.getPosition();
-                } else {
-                    return super.getPosition();
-                }
-            }
-        }
+        return delegate != null ? delegate.getPosition() : super.getPosition();
     }
 }

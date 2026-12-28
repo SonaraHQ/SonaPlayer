@@ -7,12 +7,14 @@ import com.sedmelluq.discord.lavaplayer.player.DefaultAudioPlayerManager
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack
 import com.sedmelluq.discord.lavaplayer.track.AudioTrackInfo
 import com.sedmelluq.discord.lavaplayer.track.BaseAudioTrack
+import com.sedmelluq.discord.lavaplayer.track.DelegatedAudioTrack
 import com.sedmelluq.discord.lavaplayer.track.playback.AudioFrame
 import com.sedmelluq.discord.lavaplayer.track.playback.LocalAudioTrackExecutor
 import spock.lang.AutoCleanup
 import spock.lang.Specification
 
 import java.nio.ByteBuffer
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 class PlaybackPositionSpec extends Specification {
@@ -43,6 +45,27 @@ class PlaybackPositionSpec extends Specification {
 
         where:
         speed << [1, 2, 3]
+    }
+
+    def "answers and seeks without waiting for the thread that plays the track"() {
+        given:
+        def track = new DelegatedAudioTrack(new AudioTrackInfo("", "", 90_000, "", false, "")) {
+            @Override
+            void process(LocalAudioTrackExecutor executor) {
+            }
+        }
+        def answer = null
+
+        when:
+        synchronized (track) {
+            answer = CompletableFuture.supplyAsync {
+                track.position = 60_000
+                [track.duration, track.position]
+            }.get(5, TimeUnit.SECONDS)
+        }
+
+        then:
+        answer == [90_000, 60_000]
     }
 
     def "follows the track when the filters change while it plays"() {
